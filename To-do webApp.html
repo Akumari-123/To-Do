@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enhanced To-Do Web App</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #d7e1ec, #f0f4f8);
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+
+    .todo-container {
+      max-width: 750px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+    }
+
+    .task-input {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .task-input input, .task-input select {
+      padding: 10px;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      flex: 1;
+    }
+
+    .task-input button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background: #4caf50;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .task-input button:hover {
+      background: #388e3c;
+    }
+
+    .search-bar {
+      margin: 15px 0;
+      text-align: center;
+    }
+
+    .search-bar input {
+      width: 90%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    h2 {
+      margin-top: 20px;
+      color: #444;
+      border-bottom: 2px solid #ddd;
+      padding-bottom: 5px;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      padding: 12px;
+      background: #f9f9f9;
+      border-radius: 8px;
+      margin: 8px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.3s;
+    }
+
+    li:hover {
+      background: #eef5ff;
+    }
+
+    li span {
+      flex: 1;
+    }
+
+    .priority {
+      font-size: 0.8rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      margin-left: 5px;
+      color: white;
+    }
+    .low { background: #4caf50; }
+    .medium { background: #ff9800; }
+    .high { background: #e53935; }
+
+    .task-actions button {
+      margin-left: 5px;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .complete-btn { background: #2196f3; color: white; }
+    .edit-btn { background: #ffc107; color: white; }
+    .delete-btn { background: #e53935; color: white; }
+
+    .timestamp {
+      display: block;
+      font-size: 0.8rem;
+      color: #666;
+    }
+
+    .progress {
+      margin: 20px 0;
+      background: #ddd;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 20px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: #4caf50;
+      width: 0%;
+      text-align: center;
+      color: white;
+      font-size: 0.8rem;
+      line-height: 20px;
+    }
+
+    .clear-btn {
+      background: #e53935;
+      color: #fff;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .clear-btn:hover {
+      background: #c62828;
+    }
+  </style>
+</head>
+<body>
+  <h1>Enhanced To-Do Web App</h1>
+
+  <div class="todo-container">
+    <!-- Task Input -->
+    <div class="task-input">
+      <input type="text" id="taskInput" placeholder="Enter a new task...">
+      <select id="category">
+        <option value="General">General</option>
+        <option value="Work">Work</option>
+        <option value="Personal">Personal</option>
+        <option value="Study">Study</option>
+      </select>
+      <select id="priority">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+      <button onclick="addTask()">Add</button>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search tasks..." onkeyup="searchTasks()">
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress">
+      <div class="progress-bar" id="progressBar">0%</div>
+    </div>
+
+    <h2>Pending Tasks</h2>
+    <ul id="pendingList"></ul>
+
+    <h2>Completed Tasks</h2>
+    <ul id="completedList"></ul>
+
+    <button class="clear-btn" onclick="clearAll()">Clear All Tasks</button>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    function addTask() {
+      let taskText = document.getElementById("taskInput").value.trim();
+      let category = document.getElementById("category").value;
+      let priority = document.getElementById("priority").value;
+      if (taskText === "") return;
+
+      tasks.push({
+        text: taskText,
+        category: category,
+        priority: priority,
+        status: "pending",
+        created: new Date().toLocaleString(),
+        completed: null
+      });
+
+      document.getElementById("taskInput").value = "";
+      saveTasks();
+    }
+
+    function completeTask(index) {
+      tasks[index].status = "completed";
+      tasks[index].completed = new Date().toLocaleString();
+      saveTasks();
+    }
+
+    function editTask(index) {
+      let newText = prompt("Edit task:", tasks[index].text);
+      if (newText && newText.trim() !== "") {
+        tasks[index].text = newText.trim();
+        saveTasks();
+      }
+    }
+
+    function deleteTask(index) {
+      tasks.splice(index, 1);
+      saveTasks();
+    }
+
+    function clearAll() {
+      if (confirm("Are you sure you want to delete all tasks?")) {
+        tasks = [];
+        saveTasks();
+      }
+    }
+
+    function searchTasks() {
+      let searchValue = document.getElementById("searchInput").value.toLowerCase();
+      document.querySelectorAll("li").forEach(item => {
+        item.style.display = item.textContent.toLowerCase().includes(searchValue) ? "" : "none";
+      });
+    }
+
+    function renderTasks() {
+      let pendingList = document.getElementById("pendingList");
+      let completedList = document.getElementById("completedList");
+      pendingList.innerHTML = "";
+      completedList.innerHTML = "";
+
+      tasks.forEach((task, index) => {
+        let li = document.createElement("li");
+        li.innerHTML = `
+          <span>
+            <strong>${task.text}</strong> 
+            <span class="priority ${task.priority}">${task.priority}</span>
+            <br><small class="timestamp">[${task.category}] ${task.status === "pending" ? "Added" : "Completed"}: ${task.status === "pending" ? task.created : task.completed}</small>
+          </span>
+          <div class="task-actions">
+            ${task.status === "pending" ? `<button class="complete-btn" onclick="completeTask(${index})">✔</button>` : ""}
+            <button class="edit-btn" onclick="editTask(${index})">✎</button>
+            <button class="delete-btn" onclick="deleteTask(${index})">✖</button>
+          </div>
+        `;
+
+        if (task.status === "pending") {
+          pendingList.appendChild(li);
+        } else {
+          completedList.appendChild(li);
+        }
+      });
+
+      updateProgress();
+    }
+
+    function updateProgress() {
+      let total = tasks.length;
+      let completed = tasks.filter(t => t.status === "completed").length;
+      let percent = total ? Math.round((completed / total) * 100) : 0;
+
+      let progressBar = document.getElementById("progressBar");
+      progressBar.style.width = percent + "%";
+      progressBar.textContent = percent + "%";
+    }
+
+    renderTasks();
+  </script>
+</body>
+</html>
